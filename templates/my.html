@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}我的报名 · 校园社团活动管理系统{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1>我的报名</h1>
+  <p class="sub">共 <strong>{{ rows|length }}</strong> 条报名记录，按提交时间倒序排列。仅「报名中」的活动支持自助撤销报名。</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>活动名称</th><th>主办社团</th><th>活动日期</th>
+          <th>活动状态</th><th>审批状态</th><th>报名时间</th><th>备注</th><th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>
+            <a href="{{ url_for('activity_detail', act_id=r.act_id) }}">{{ r.title }}</a>
+          </td>
+          <td>{{ r.club_name }}</td>
+          <td style="white-space:nowrap;">{{ r.act_date }}</td>
+          <td>
+            <span class="pill {{ 'open' if r.status == '报名中' else ('cancel' if r.status == '已取消' else 'end') }}">
+              {{ r.status }}
+            </span>
+          </td>
+          <td>
+            <span class="pill {{ 'ok' if r.reg_status == '已通过' else ('no' if r.reg_status == '已拒绝' else 'wait') }}">
+              {{ r.reg_status }}
+            </span>
+          </td>
+          <td style="white-space:nowrap;">{{ r.reg_time.strftime('%Y-%m-%d %H:%M') if r.reg_time else '—' }}</td>
+          <td class="remark">{{ r.remark or '—' }}</td>
+          <td class="ops-cell">
+            {% if r.status == '报名中' %}
+            <form method="post" class="inline"
+                  action="{{ url_for('registration_delete', reg_id=r.reg_id) }}"
+                  data-confirm="确认取消活动「{{ r.title }}」的报名？">
+              <button type="submit" class="btn btn-danger btn-sm">取消报名</button>
+            </form>
+            {% else %}
+              <span style="color:var(--muted);font-size:12.4px;">已锁定</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" class="empty">
+            你还没有报名任何活动，<a href="{{ url_for('activity_list') }}">去逛逛活动列表 →</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

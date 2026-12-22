@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}报名统计 · 校园社团活动管理系统{% endblock %}
+
+{% block content %}
+<div class="stats">
+  <div class="stat blue">
+    <div>
+      <div class="num">{{ total_club }}</div>
+      <div class="label">社团总数</div>
+    </div>
+    <span class="s-ico">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+    </span>
+  </div>
+  <div class="stat">
+    <div>
+      <div class="num">{{ total_act }}</div>
+      <div class="label">活动总数</div>
+    </div>
+    <span class="s-ico">
+      <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+    </span>
+  </div>
+  <div class="stat purple">
+    <div>
+      <div class="num">{{ total_reg }}</div>
+      <div class="label">已通过报名数</div>
+    </div>
+    <span class="s-ico">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    </span>
+  </div>
+  <div class="stat amber">
+    <div>
+      <div class="num">{{ total_wait }}</div>
+      <div class="label">待审批报名数</div>
+    </div>
+    <span class="s-ico">
+      <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    </span>
+  </div>
+</div>
+
+<div class="card">
+  <h1>报名情况统计</h1>
+  <p class="sub">
+    基于 SQL <code>COUNT / CASE WHEN / GROUP BY / LEFT JOIN</code> 的实时聚合统计，仅「已通过」计入正式人数。
+  </p>
+
+  {% set max_club_reg = (by_club | map(attribute='reg_count') | max) if by_club else 1 %}
+  {% if max_club_reg == 0 %}{% set max_club_reg = 1 %}{% endif %}
+
+  <h2>社团热度分布</h2>
+  <div class="chart-list" style="margin-bottom:22px;">
+    {% for r in by_club %}
+    <div class="chart-row">
+      <span class="c-name" title="{{ r.club_name }}">{{ r.club_name }}</span>
+      <div class="c-track">
+        <div class="c-bar" style="width: {{ (r.reg_count * 100 / max_club_reg) | round(1) if r.reg_count else 0 }}%;"></div>
+      </div>
+      <span class="c-val">{{ r.reg_count }} 人</span>
+    </div>
+    {% else %}
+    <p class="sub">暂无社团统计数据</p>
+    {% endfor %}
+  </div>
+
+  <h2>按社团统计明细</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>社团名称</th><th>类别</th><th>活动数量</th><th>已通过人数</th><th>待审批人数</th></tr>
+      </thead>
+      <tbody>
+        {% for r in by_club %}
+        <tr>
+          <td><strong>{{ r.club_name }}</strong></td>
+          <td><span class="pill plain cat-{{ r.category }}">{{ r.category }}</span></td>
+          <td>{{ r.act_count }}</td>
+          <td><strong style="color:var(--ok);">{{ r.reg_count }}</strong></td>
+          <td>{{ r.wait_count }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="empty">暂无数据</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h2 style="margin-top:26px;">按活动统计（报名率）</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>活动名称</th><th>状态</th><th>已通过</th><th>待审批</th><th>上限</th><th>报名率</th></tr>
+      </thead>
+      <tbody>
+        {% for r in by_activity %}
+        {% set rate_val = r.rate or 0 %}
+        <tr>
+          <td><a href="{{ url_for('activity_detail', act_id=r.id) }}">{{ r.title }}</a></td>
+          <td>
+            <span class="pill {{ 'open' if r.status == '报名中' else ('cancel' if r.status == '已取消' else 'end') }}">
+              {{ r.status }}
+            </span>
+          </td>
+          <td><strong>{{ r.reg_count }}</strong></td>
+          <td>{{ r.wait_count }}</td>
+          <td>{{ r.max_num }}</td>
+          <td>
+            <div class="quota">
+              <div class="txt"><span><b>{{ rate_val }}%</b></span></div>
+              <div class="bar">
+                <div class="bar-fill {{ 'full' if rate_val >= 100 else ('warn' if rate_val >= 80 else '') }}"
+                     style="width: {{ 100 if rate_val > 100 else (rate_val if rate_val >= 3 else (3 if r.reg_count > 0 else 0)) }}%;"></div>
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="empty">暂无数据</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}{{ '编辑活动' if mode == 'edit' else '发布活动' }} · 校园社团活动管理系统{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1>{{ '编辑活动' if mode == 'edit' else '发布新活动' }}</h1>
+  <p class="sub">带 <span style="color:var(--danger)">*</span> 为必填项，前后端均会进行数据合法性校验。</p>
+
+  <form method="post" id="actForm" novalidate
+        action="{{ url_for('activity_edit', act_id=act_id) if mode == 'edit' else url_for('activity_new') }}">
+    <div class="row">
+      <div class="form-item">
+        <label for="title">活动名称 <span class="req">*</span></label>
+        <input type="text" id="title" name="title" maxlength="60"
+               class="{{ 'invalid' if errors.title else '' }}"
+               value="{{ data.title or '' }}" placeholder="请输入活动名称">
+        <div class="err" id="titleErr">{{ errors.title or '' }}</div>
+      </div>
+
+      <div class="form-item">
+        <label for="club_id">所属社团 <span class="req">*</span></label>
+        <select id="club_id" name="club_id" class="{{ 'invalid' if errors.club_id else '' }}">
+          <option value="">请选择社团</option>
+          {% for c in clubs %}
+            <option value="{{ c.id }}"
+              {% if data.club_id and c.id|string == data.club_id|string %}selected{% endif %}>
+              {{ c.club_name }}
+            </option>
+          {% endfor %}
+        </select>
+        <div class="err" id="club_idErr">{{ errors.club_id or '' }}</div>
+      </div>
+
+      <div class="form-item">
+        <label for="act_date">活动日期 <span class="req">*</span></label>
+        <input type="date" id="act_date" name="act_date"
+               class="{{ 'invalid' if errors.act_date else '' }}"
+               value="{{ data.act_date or '' }}">
+        <div class="err" id="act_dateErr">{{ errors.act_date or '' }}</div>
+      </div>
+
+      <div class="form-item">
+        <label for="location">活动地点 <span class="req">*</span></label>
+        <input type="text" id="location" name="location" maxlength="50"
+               class="{{ 'invalid' if errors.location else '' }}"
+               value="{{ data.location or '' }}" placeholder="如：实验楼 A401">
+        <div class="err" id="locationErr">{{ errors.location or '' }}</div>
+      </div>
+
+      <div class="form-item">
+        <label for="max_num">人数上限 <span class="req">*</span></label>
+        <input type="number" id="max_num" name="max_num" min="1"
+               class="{{ 'invalid' if errors.max_num else '' }}"
+               value="{{ data.max_num or '' }}" placeholder="大于 0 的整数">
+        <div class="err" id="max_numErr">{{ errors.max_num or '' }}</div>
+      </div>
+
+      <div class="form-item">
+        <label for="status">活动状态</label>
+        <select id="status" name="status" class="{{ 'invalid' if errors.status else '' }}">
+          {% for s in status_list %}
+            <option value="{{ s }}" {% if data.status == s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+        <div class="err" id="statusErr">{{ errors.status or '' }}</div>
+      </div>
+
+      <div class="form-item full">
+        <label for="detail">活动说明（可选，最多 200 字）</label>
+        <textarea id="detail" name="detail" rows="3" maxlength="200"
+                  class="{{ 'invalid' if errors.detail else '' }}"
+                  placeholder="填写活动亮点、注意事项或参与要求">{{ data.detail or '' }}</textarea>
+        <div class="err" id="detailErr">{{ errors.detail or '' }}</div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="submit" class="btn btn-primary">保存活动</button>
+      <a class="btn btn-ghost" href="{{ url_for('activity_list') }}">取消返回</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function setErr(id, msg) {
+  document.getElementById(id + 'Err').textContent = msg || '';
+  document.getElementById(id).classList.toggle('invalid', !!msg);
+}
+
+document.getElementById('actForm').addEventListener('submit', function (e) {
+  var ok = true;
+
+  if (!document.getElementById('title').value.trim()) {
+    setErr('title', '活动名称不能为空'); ok = false;
+  } else { setErr('title', ''); }
+
+  if (!document.getElementById('club_id').value) {
+    setErr('club_id', '请选择所属社团'); ok = false;
+  } else { setErr('club_id', ''); }
+
+  if (!document.getElementById('act_date').value) {
+    setErr('act_date', '请选择活动日期'); ok = false;
+  } else { setErr('act_date', ''); }
+
+  if (!document.getElementById('location').value.trim()) {
+    setErr('location', '活动地点不能为空'); ok = false;
+  } else { setErr('location', ''); }
+
+  var n = document.getElementById('max_num').value.trim();
+  if (!/^\d+$/.test(n) || parseInt(n, 10) <= 0) {
+    setErr('max_num', '人数上限须为大于 0 的整数'); ok = false;
+  } else { setErr('max_num', ''); }
+
+  var d = document.getElementById('detail').value;
+  if (d.length > 200) {
+    setErr('detail', '活动说明不能超过 200 个字符'); ok = false;
+  } else { setErr('detail', ''); }
+
+  if (!ok) e.preventDefault();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}报名审核 · 校园社团活动管理系统{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1>报名审核</h1>
+  <p class="sub">
+    学生提交报名后状态为「待审批」，管理员在此逐条通过或拒绝。
+    <strong>学生填写的备注会完整显示</strong>；通过后才计入活动已通过人数，名额上限在审批通过时再次校验。
+  </p>
+
+  <div class="tabs">
+    <a class="tab {{ 'on' if status == '待审批' else '' }}"
+       href="{{ url_for('review_list', status='待审批') }}">待审批 <b>{{ counts['待审批'] }}</b></a>
+    <a class="tab {{ 'on' if status == '已通过' else '' }}"
+       href="{{ url_for('review_list', status='已通过') }}">已通过 <b>{{ counts['已通过'] }}</b></a>
+    <a class="tab {{ 'on' if status == '已拒绝' else '' }}"
+       href="{{ url_for('review_list', status='已拒绝') }}">已拒绝 <b>{{ counts['已拒绝'] }}</b></a>
+  </div>
+
+  {% if status == '待审批' and rows %}
+  <div class="actions" style="margin:0 0 16px;">
+    <form method="post" action="{{ url_for('review_approve_all') }}" class="inline"
+          data-confirm="将按报名时间顺序一键通过全部待审批记录，名额已满的会自动跳过，确认继续？">
+      <button type="submit" class="btn btn-primary">一键通过全部待审批（{{ rows|length }}）</button>
+    </form>
+    <span class="sub" style="margin:0;">先到先得，某活动名额满后其余记录保持待审批</span>
+  </div>
+  {% endif %}
+
+  <div class="review-list">
+    {% for r in rows %}
+    <div class="review-item">
+      <div class="who">
+        <span class="ava">{{ (r.user_name or '?')[0] }}</span>
+        <div>
+          <div class="nm">{{ r.user_name }}
+            <span class="pill {{ 'ok' if r.status == '已通过' else ('no' if r.status == '已拒绝' else 'wait') }}"
+                  style="margin-left:6px;">{{ r.status }}</span>
+          </div>
+          <div class="meta">
+            账号 {{ r.username }}<br>
+            学号 {{ r.student_no or '未填' }}
+            {% if r.gender %}· {{ r.gender }}{% endif %}
+            {% if r.grade %}· {{ r.grade }} 级{% endif %}
+            {% if r.class_name %}· {{ r.class_name }}{% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="act">
+        <div class="ttl">
+          <a href="{{ url_for('activity_detail', act_id=r.act_id) }}">{{ r.title }}</a>
+        </div>
+        <div class="meta">
+          {{ r.club_name }} · {{ r.act_date }} · {{ r.location or '地点待定' }} · 上限 {{ r.max_num }} 人
+          <br>报名时间 {{ r.reg_time.strftime('%Y-%m-%d %H:%M') if r.reg_time else '—' }}
+        </div>
+        {% if r.remark %}
+          <div class="remark-box"><span class="k">学生备注</span>{{ r.remark }}</div>
+        {% else %}
+          <div class="remark-box empty-remark"><span class="k">学生备注</span>未填写</div>
+        {% endif %}
+      </div>
+
+      <div class="side">
+        {% if r.status == '待审批' %}
+          <div class="ops">
+            <form method="post" class="inline"
+                  action="{{ url_for('registration_audit', reg_id=r.id) }}">
+              <input type="hidden" name="action" value="pass">
+              <input type="hidden" name="back" value="reviews">
+              <button type="submit" class="btn btn-primary btn-sm">通过</button>
+            </form>
+            <form method="post" class="inline"
+                  action="{{ url_for('registration_audit', reg_id=r.id) }}">
+              <input type="hidden" name="action" value="reject">
+              <input type="hidden" name="back" value="reviews">
+              <button type="submit" class="btn btn-ghost btn-sm">拒绝</button>
+            </form>
+            <form method="post" class="inline"
+                  action="{{ url_for('registration_delete', reg_id=r.id) }}"
+                  data-confirm="确认删除 {{ r.user_name }} 的报名记录？">
+              <input type="hidden" name="back" value="reviews">
+              <button type="submit" class="btn btn-danger btn-sm">删除</button>
+            </form>
+          </div>
+        {% else %}
+          <div class="time">
+            处理于 {{ r.audit_time.strftime('%Y-%m-%d %H:%M') if r.audit_time else '—' }}
+          </div>
+          <div class="ops">
+            <form method="post" class="inline"
+                  action="{{ url_for('registration_delete', reg_id=r.id) }}"
+                  data-confirm="确认删除 {{ r.user_name }} 的报名记录？">
+              <input type="hidden" name="back" value="reviews">
+              <button type="submit" class="btn btn-danger btn-sm">删除记录</button>
+            </form>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="ico">✓</div>
+      当前没有「{{ status }}」的报名记录
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

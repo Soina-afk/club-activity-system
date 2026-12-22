@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}社团管理 · 校园社团活动管理系统{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1>社团管理</h1>
+  <p class="sub">
+    社团是活动的主办方，活动表通过外键 club_id 关联社团。社团名称在数据库中唯一；存在关联活动的社团需先处理活动后才可删除。
+  </p>
+
+  <h2>新增社团</h2>
+  <form method="post" action="{{ url_for('club_new') }}" novalidate>
+    <div class="row">
+      <div class="form-item">
+        <label for="club_name">社团名称 <span class="req">*</span></label>
+        <input type="text" id="club_name" name="club_name" value="{{ data.club_name or '' }}"
+               class="{{ 'invalid' if errors.club_name else '' }}" maxlength="50" placeholder="例如：摄影协会">
+        <div class="err">{{ errors.club_name or '' }}</div>
+      </div>
+      <div class="form-item">
+        <label for="category">社团类别 <span class="req">*</span></label>
+        <select id="category" name="category" class="{{ 'invalid' if errors.category else '' }}">
+          <option value="">请选择类别</option>
+          {% for c in categories %}
+          <option value="{{ c }}" {% if data.category == c %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+        <div class="err">{{ errors.category or '' }}</div>
+      </div>
+      <div class="form-item">
+        <label for="leader">负责人 <span class="req">*</span></label>
+        <input type="text" id="leader" name="leader" value="{{ data.leader or '' }}"
+               class="{{ 'invalid' if errors.leader else '' }}" maxlength="20" placeholder="负责人姓名">
+        <div class="err">{{ errors.leader or '' }}</div>
+      </div>
+      <div class="form-item">
+        <label for="establish_date">成立日期 <span class="req">*</span></label>
+        <input type="date" id="establish_date" name="establish_date"
+               class="{{ 'invalid' if errors.establish_date else '' }}"
+               value="{{ data.establish_date or '' }}">
+        <div class="err">{{ errors.establish_date or '' }}</div>
+      </div>
+      <div class="form-item full">
+        <label for="description">社团简介（可选）</label>
+        <input type="text" id="description" name="description" value="{{ data.description or '' }}"
+               class="{{ 'invalid' if errors.description else '' }}" maxlength="200" placeholder="一句话介绍，不超过 200 字">
+        <div class="err">{{ errors.description or '' }}</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="submit" class="btn btn-primary">创建社团</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>现有社团（{{ clubs|length }} 个）</h2>
+  <div class="table-wrap">
+    <table class="tight">
+      <thead>
+        <tr>
+          <th>编号</th><th>社团名称</th><th>类别</th><th>负责人</th>
+          <th>成立日期</th><th>活动数</th><th>已通过报名</th><th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in clubs %}
+        <tr>
+          <td>{{ c.id }}</td>
+          <td>
+            <strong>{{ c.club_name }}</strong>
+            {% if c.description %}<span class="td-sub" title="{{ c.description }}">{{ c.description }}</span>{% endif %}
+          </td>
+          <td><span class="pill plain cat-{{ c.category }}">{{ c.category }}</span></td>
+          <td>{{ c.leader }}</td>
+          <td>{{ c.establish_date.strftime('%Y-%m-%d') if c.establish_date else '—' }}</td>
+          <td>{{ c.act_count }}</td>
+          <td>{{ c.reg_count }}</td>
+          <td class="ops-cell">
+            <button type="button" class="btn btn-ghost btn-sm btn-edit-club"
+                    data-id="{{ c.id }}"
+                    data-name="{{ c.club_name }}"
+                    data-category="{{ c.category }}"
+                    data-leader="{{ c.leader }}"
+                    data-date="{{ c.establish_date.strftime('%Y-%m-%d') if c.establish_date else '' }}"
+                    data-desc="{{ c.description or '' }}">编辑</button>
+            {% if c.act_count %}
+              <span class="muted" style="font-size:12px;">有 {{ c.act_count }} 个活动</span>
+            {% else %}
+            <form method="post" class="inline"
+                  action="{{ url_for('club_delete', club_id=c.id) }}"
+                  data-confirm="确认删除社团「{{ c.club_name }}」？">
+              <button type="submit" class="btn btn-danger btn-sm">删除</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="empty">暂无社团</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 编辑社团弹窗 -->
+<div class="modal-mask" id="editClubModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>编辑社团信息</h2>
+      <button type="button" class="modal-close" id="closeClubModal" aria-label="关闭">×</button>
+    </div>
+    <form method="post" id="editClubForm">
+      <div class="row">
+        <div class="form-item">
+          <label for="e_club_name">社团名称 <span class="req">*</span></label>
+          <input type="text" id="e_club_name" name="club_name" maxlength="50" required>
+        </div>
+        <div class="form-item">
+          <label for="e_category">社团类别 <span class="req">*</span></label>
+          <select id="e_category" name="category" required>
+            {% for c in categories %}
+            <option value="{{ c }}">{{ c }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-item">
+          <label for="e_leader">负责人 <span class="req">*</span></label>
+          <input type="text" id="e_leader" name="leader" maxlength="20" required>
+        </div>
+        <div class="form-item">
+          <label for="e_establish_date">成立日期 <span class="req">*</span></label>
+          <input type="date" id="e_establish_date" name="establish_date" required>
+        </div>
+        <div class="form-item full">
+          <label for="e_description">社团简介</label>
+          <input type="text" id="e_description" name="description" maxlength="200">
+        </div>
+      </div>
+      <div class="actions" style="justify-content:flex-end;">
+        <button type="button" class="btn btn-ghost" id="cancelClubModal">取消</button>
+        <button type="submit" class="btn btn-primary">保存修改</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+var modal = document.getElementById('editClubModal');
+var editForm = document.getElementById('editClubForm');
+
+function closeModal() { modal.classList.remove('open'); }
+document.getElementById('closeClubModal').addEventListener('click', closeModal);
+document.getElementById('cancelClubModal').addEventListener('click', closeModal);
+modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
+
+document.querySelectorAll('.btn-edit-club').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var id = btn.getAttribute('data-id');
+    editForm.action = '/admin/clubs/' + id + '/edit';
+    document.getElementById('e_club_name').value = btn.getAttribute('data-name');
+    document.getElementById('e_category').value = btn.getAttribute('data-category');
+    document.getElementById('e_leader').value = btn.getAttribute('data-leader');
+    document.getElementById('e_establish_date').value = btn.getAttribute('data-date');
+    document.getElementById('e_description').value = btn.getAttribute('data-desc');
+    modal.classList.add('open');
+  });
+});
+</script>
+{% endblock %}

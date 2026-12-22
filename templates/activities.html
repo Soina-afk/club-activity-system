@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}活动列表 · 校园社团活动管理系统{% endblock %}
+
+{% block content %}
+<div class="stats">
+  <div class="stat">
+    <div>
+      <div class="num">{{ kpi.open_acts }}</div>
+      <div class="label">正在报名中活动</div>
+    </div>
+    <span class="s-ico">
+      <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+    </span>
+  </div>
+  <div class="stat blue">
+    <div>
+      <div class="num">{{ kpi.total_clubs }}</div>
+      <div class="label">入驻社团总数</div>
+    </div>
+    <span class="s-ico">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    </span>
+  </div>
+  <div class="stat purple">
+    <div>
+      <div class="num">{{ kpi.total_approved }}</div>
+      <div class="label">累计已通过报名</div>
+    </div>
+    <span class="s-ico">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    </span>
+  </div>
+  <div class="stat amber">
+    <div>
+      {% if current_user.role == 'admin' %}
+        <div class="num">{{ kpi.pending }}</div>
+        <div class="label"><a href="{{ url_for('review_list') }}" style="color:var(--soft);">待审批报名数 →</a></div>
+      {% else %}
+        <div class="num">{{ kpi.my_regs }}</div>
+        <div class="label"><a href="{{ url_for('my_registrations') }}" style="color:var(--soft);">我的报名记录 →</a></div>
+      {% endif %}
+    </div>
+    <span class="s-ico">
+      <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    </span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div>
+      <h1>活动列表</h1>
+      <p class="sub">
+        共筛选出 <strong>{{ activities|length }}</strong> 个校园活动；进度条按「已通过人数 / 上限」统计，待审批人数单独标记。
+      </p>
+    </div>
+    {% if current_user.role == 'admin' %}
+      <a href="{{ url_for('activity_new') }}" class="btn btn-primary">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        发布新活动
+      </a>
+    {% endif %}
+  </div>
+
+  <!-- 多条件组合筛选 -->
+  <form class="filter" method="get" action="{{ url_for('activity_list') }}">
+    <div class="form-item kw">
+      <label for="keyword">关键字搜索</label>
+      <input type="text" id="keyword" name="keyword" value="{{ keyword }}"
+             placeholder="活动名称 / 社团名称 / 活动地点">
+    </div>
+    <div class="form-item">
+      <label for="category">社团类别</label>
+      <select id="category" name="category">
+        <option value="">全部类别</option>
+        {% for c in categories %}
+          <option value="{{ c }}" {% if c == category %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-item">
+      <label for="status">活动状态</label>
+      <select id="status" name="status">
+        <option value="">全部状态</option>
+        {% for s in status_list %}
+          <option value="{{ s }}" {% if s == status %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="actions">
+      <button type="submit" class="btn btn-primary">查询</button>
+      <a href="{{ url_for('activity_list') }}" class="btn btn-ghost">重置</a>
+    </div>
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>活动名称</th>
+          <th>所属社团</th>
+          <th>类别</th>
+          <th>活动日期</th>
+          <th>地点</th>
+          <th>名额进度</th>
+          <th>状态</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in activities %}
+        {% set pc = ((a.approved_count * 100 / a.max_num) | round(0, 'floor') | int) if a.max_num else 0 %}
+        <tr>
+          <td>
+            <a href="{{ url_for('activity_detail', act_id=a.id) }}">{{ a.title }}</a>
+            {% if a.detail %}
+              <span class="td-sub" title="{{ a.detail }}">{{ a.detail }}</span>
+            {% endif %}
+          </td>
+          <td>{{ a.club_name }}</td>
+          <td><span class="pill plain cat-{{ a.category }}">{{ a.category }}</span></td>
+          <td style="white-space:nowrap;">{{ a.act_date }}</td>
+          <td>{{ a.location }}</td>
+          <td>
+            <div class="quota">
+              <div class="txt">
+                <span><b>{{ a.approved_count }}</b> / {{ a.max_num }} 人</span>
+                {% if a.wait_count %}<span class="wait-chip">+{{ a.wait_count }} 待审</span>{% endif %}
+              </div>
+              <div class="bar">
+                <div class="bar-fill {{ 'full' if pc >= 100 else ('warn' if pc >= 80 else '') }}"
+                     style="width: {{ 100 if pc > 100 else (pc if pc >= 3 else (3 if a.approved_count > 0 else 0)) }}%;"></div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <span class="pill {{ 'open' if a.status == '报名中' else ('cancel' if a.status == '已取消' else 'end') }}">
+              {{ a.status }}
+            </span>
+          </td>
+          <td class="ops-cell">
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('activity_detail', act_id=a.id) }}">详情</a>
+            {% if current_user.role == 'admin' %}
+              <a class="btn btn-ghost btn-sm" href="{{ url_for('activity_edit', act_id=a.id) }}">编辑</a>
+              <form method="post" class="inline"
+                    action="{{ url_for('activity_delete', act_id=a.id) }}"
+                    data-confirm="确认删除活动「{{ a.title }}」？该活动下的报名记录也会一并删除。">
+                <button type="submit" class="btn btn-danger btn-sm">删除</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="empty">没有符合筛选条件的活动，试试重置筛选条件</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

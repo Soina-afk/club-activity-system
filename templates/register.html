@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{% block title %}学生注册 · 校园社团活动管理系统{% endblock %}
+{% block bodyclass %}auth-page{% endblock %}
+
+{% block bgdecor %}
+<div class="auth-bg-orb orb-1"></div>
+<div class="auth-bg-orb orb-2"></div>
+{% endblock %}
+
+{% block content %}
+<div class="auth auth-wide">
+  <div class="auth-left">
+    <div class="logo-row">
+      <span class="logo">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 3.2 22 8l-10 4.8L2 8l10-4.8Z" fill="#fff" fill-opacity=".96"/>
+          <path d="M5.6 10.6v4.2c0 2 2.9 3.4 6.4 3.4s6.4-1.4 6.4-3.4v-4.2L12 13.7l-6.4-3.1Z"
+                fill="#ccfbf1" fill-opacity=".92"/>
+        </svg>
+      </span>
+      <span>校园社团活动管理系统</span>
+    </div>
+
+    <div>
+      <div class="auth-kicker">
+        <span class="dot"></span>
+        学生自助建档
+      </div>
+      <h1>加入社团<br>开启你的校园时光</h1>
+      <p class="lead">
+        一次注册即可建立完整学生档案（学号、性别、年级、班级），后续报名时管理员可直接核对信息。
+      </p>
+    </div>
+
+    <div class="auth-metrics">
+      <div class="auth-metric">
+        <div class="m-num">{{ auth_stats.clubs }}</div>
+        <div class="m-lbl">入驻社团</div>
+      </div>
+      <div class="auth-metric">
+        <div class="m-num">{{ auth_stats.open_acts }}</div>
+        <div class="m-lbl">开放报名</div>
+      </div>
+      <div class="auth-metric">
+        <div class="m-num">{{ auth_stats.members }}</div>
+        <div class="m-lbl">已建档</div>
+      </div>
+    </div>
+
+    <ul class="auth-features">
+      <li>
+        <span class="f-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"/></svg></span>
+        注册角色固定为「普通成员」，确保系统权限安全
+      </li>
+      <li>
+        <span class="f-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"/></svg></span>
+        前后端双重校验，保证学号与联系方式格式规范
+      </li>
+      <li>
+        <span class="f-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"/></svg></span>
+        密码采用 PBKDF2 加盐哈希加密保存
+      </li>
+    </ul>
+  </div>
+
+  <div class="auth-right">
+    <h2>创建学生账号</h2>
+    <p class="sub">带 <span class="req" style="color:var(--danger);">*</span> 的为必填项，注册后登录账号不可更改。</p>
+
+    <form method="post" action="{{ url_for('register') }}" id="regUserForm" novalidate>
+      <div class="form-item">
+        <label for="username">登录账号 <span class="req">*</span></label>
+        <div class="input-icon-wrap">
+          <svg class="ico lead-ico" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <input type="text" id="username" name="username" value="{{ data.username or '' }}"
+                 class="{{ 'invalid' if errors.username else '' }}"
+                 maxlength="20" placeholder="字母开头，4-20 位字母、数字或下划线" autocomplete="username">
+        </div>
+        <div class="err" id="usernameErr">{{ errors.username or '' }}</div>
+      </div>
+
+      <div class="row">
+        <div class="form-item">
+          <label for="password">密码 <span class="req">*</span></label>
+          <div class="input-icon-wrap has-toggle">
+            <svg class="ico lead-ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="password" id="password" name="password"
+                   class="{{ 'invalid' if errors.password else '' }}"
+                   placeholder="至少 6 位" autocomplete="new-password">
+            <button type="button" class="pwd-toggle" aria-label="显示密码">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="err" id="passwordErr">{{ errors.password or '' }}</div>
+        </div>
+        <div class="form-item">
+          <label for="password2">确认密码 <span class="req">*</span></label>
+          <div class="input-icon-wrap has-toggle">
+            <svg class="ico lead-ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="password" id="password2" name="password2"
+                   class="{{ 'invalid' if errors.password2 else '' }}"
+                   placeholder="再次输入密码" autocomplete="new-password">
+            <button type="button" class="pwd-toggle" aria-label="显示密码">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="err" id="password2Err">{{ errors.password2 or '' }}</div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="form-item">
+          <label for="name">真实姓名 <span class="req">*</span></label>
+          <input type="text" id="name" name="name" value="{{ data.name or '' }}"
+                 class="{{ 'invalid' if errors.name else '' }}" maxlength="20" placeholder="请输入真实姓名">
+          <div class="err" id="nameErr">{{ errors.name or '' }}</div>
+        </div>
+        <div class="form-item">
+          <label for="student_no">学号 <span class="req">*</span></label>
+          <input type="text" id="student_no" name="student_no" value="{{ data.student_no or '' }}"
+                 class="{{ 'invalid' if errors.student_no else '' }}" maxlength="20" placeholder="如 20241514110">
+          <div class="err" id="student_noErr">{{ errors.student_no or '' }}</div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="form-item">
+          <label for="gender">性别 <span class="req">*</span></label>
+          <select id="gender" name="gender" class="{{ 'invalid' if errors.gender else '' }}">
+            <option value="">请选择性别</option>
+            {% for g in gender_list %}
+            <option value="{{ g }}" {% if data.gender == g %}selected{% endif %}>{{ g }}</option>
+            {% endfor %}
+          </select>
+          <div class="err" id="genderErr">{{ errors.gender or '' }}</div>
+        </div>
+        <div class="form-item">
+          <label for="grade">年级 <span class="req">*</span></label>
+          <select id="grade" name="grade" class="{{ 'invalid' if errors.grade else '' }}">
+            <option value="">请选择年级</option>
+            {% for g in grades %}
+            <option value="{{ g }}" {% if data.grade == g %}selected{% endif %}>{{ g }} 级</option>
+            {% endfor %}
+          </select>
+          <div class="err" id="gradeErr">{{ errors.grade or '' }}</div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="form-item">
+          <label for="class_name">班级 <span class="req">*</span></label>
+          <input type="text" id="class_name" name="class_name" value="{{ data.class_name or '' }}"
+                 class="{{ 'invalid' if errors.class_name else '' }}" maxlength="30" placeholder="如 计科241">
+          <div class="err" id="class_nameErr">{{ errors.class_name or '' }}</div>
+        </div>
+        <div class="form-item">
+          <label for="phone">手机号（可选）</label>
+          <input type="text" id="phone" name="phone" value="{{ data.phone or '' }}"
+                 class="{{ 'invalid' if errors.phone else '' }}" maxlength="11" placeholder="11 位手机号">
+          <div class="err" id="phoneErr">{{ errors.phone or '' }}</div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary auth-submit">提交注册</button>
+    </form>
+
+    <div class="auth-switch">
+      已有账号？<a href="{{ url_for('login') }}">返回登录</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('regUserForm').addEventListener('submit', function (e) {
+  var u = document.getElementById('username');
+  var p = document.getElementById('password');
+  var p2 = document.getElementById('password2');
+  var n = document.getElementById('name');
+  var sn = document.getElementById('student_no');
+  var g = document.getElementById('gender');
+  var gr = document.getElementById('grade');
+  var cl = document.getElementById('class_name');
+  var ph = document.getElementById('phone');
+  var ok = true;
+
+  function mark(input, errId, msg) {
+    document.getElementById(errId).textContent = msg;
+    if (msg) { input.classList.add('invalid'); ok = false; }
+    else { input.classList.remove('invalid'); }
+  }
+
+  if (!u.value.trim()) mark(u, 'usernameErr', '账号不能为空');
+  else if (!/^[A-Za-z][A-Za-z0-9_]{3,19}$/.test(u.value.trim())) mark(u, 'usernameErr', '账号需以字母开头，4-20 位字母、数字或下划线');
+  else mark(u, 'usernameErr', '');
+
+  if (!p.value) mark(p, 'passwordErr', '密码不能为空');
+  else if (p.value.length < 6) mark(p, 'passwordErr', '密码至少 6 位');
+  else mark(p, 'passwordErr', '');
+
+  if (p2.value !== p.value) mark(p2, 'password2Err', '两次输入的密码不一致');
+  else mark(p2, 'password2Err', '');
+
+  if (!n.value.trim()) mark(n, 'nameErr', '真实姓名不能为空');
+  else mark(n, 'nameErr', '');
+
+  if (!sn.value.trim()) mark(sn, 'student_noErr', '学号不能为空');
+  else if (!/^\d{6,20}$/.test(sn.value.trim())) mark(sn, 'student_noErr', '学号只能是 6-20 位数字');
+  else mark(sn, 'student_noErr', '');
+
+  if (!g.value) mark(g, 'genderErr', '请选择性别');
+  else mark(g, 'genderErr', '');
+
+  if (!gr.value) mark(gr, 'gradeErr', '请选择年级');
+  else mark(gr, 'gradeErr', '');
+
+  if (!cl.value.trim()) mark(cl, 'class_nameErr', '班级不能为空');
+  else mark(cl, 'class_nameErr', '');
+
+  if (ph.value.trim() && !/^1\d{10}$/.test(ph.value.trim())) mark(ph, 'phoneErr', '手机号须为 11 位数字且以 1 开头');
+  else mark(ph, 'phoneErr', '');
+
+  if (!ok) e.preventDefault();
+});
+</script>
+{% endblock %}

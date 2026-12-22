@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}{{ activity.title }} · 活动详情{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap;">
+    <h1 style="margin-bottom:0;">{{ activity.title }}</h1>
+    <span class="pill {{ 'open' if activity.status == '报名中' else ('cancel' if activity.status == '已取消' else 'end') }}"
+          style="font-size:13px;padding:4px 14px;">{{ activity.status }}</span>
+  </div>
+
+  <div class="kv">
+    <div>
+      <div class="k">主办社团</div>
+      <div class="v">{{ activity.club_name }} <span class="pill plain cat-{{ activity.category }}" style="margin-left:6px;font-size:11.5px;">{{ activity.category }}</span></div>
+    </div>
+    <div>
+      <div class="k">社团负责人</div>
+      <div class="v">{{ activity.leader }}</div>
+    </div>
+    <div>
+      <div class="k">活动日期</div>
+      <div class="v">{{ activity.act_date }}</div>
+    </div>
+    <div>
+      <div class="k">活动地点</div>
+      <div class="v">{{ activity.location }}</div>
+    </div>
+    <div>
+      <div class="k">已通过 / 人数上限</div>
+      <div class="v">{{ approved }} / {{ activity.max_num }} 人</div>
+    </div>
+    <div>
+      <div class="k">待审批报名</div>
+      <div class="v">{{ waiting }} 人</div>
+    </div>
+  </div>
+
+  <div class="quota" style="margin-top:12px;max-width:440px;">
+    {% set pc = ((approved * 100 / activity.max_num) | round(0, 'floor') | int) if activity.max_num else 0 %}
+    <div class="txt">
+      <span>当前录取率</span>
+      <b>{{ pc }}%</b>
+    </div>
+    <div class="bar">
+      <div class="bar-fill {{ 'full' if pc >= 100 else ('warn' if pc >= 80 else '') }}"
+           style="width: {{ 100 if pc > 100 else (pc if pc >= 3 else (3 if approved > 0 else 0)) }}%;"></div>
+    </div>
+  </div>
+
+  <p class="sub" style="margin-top:16px;margin-bottom:0;">
+    <strong>活动说明：</strong>{{ activity.detail or '暂无详细说明' }}
+  </p>
+
+  <div class="actions">
+    {% if current_user.role == 'admin' %}
+      <a class="btn btn-primary" href="{{ url_for('activity_edit', act_id=activity.id) }}">编辑活动</a>
+      <a class="btn btn-ghost" href="{{ url_for('review_list') }}">去审批报名</a>
+    {% endif %}
+    <a class="btn btn-ghost" href="{{ url_for('activity_list') }}">← 返回活动列表</a>
+  </div>
+</div>
+
+<!-- 报名区 -->
+<div class="card">
+  <h2>我要报名</h2>
+  {% if mine %}
+    <p class="sub">
+      你已提交报名，当前审批状态：
+      <span class="pill {{ 'ok' if mine.status == '已通过' else ('no' if mine.status == '已拒绝' else 'wait') }}">
+        {{ mine.status }}
+      </span>
+      {% if mine.status == '待审批' %}管理员审批通过后即可参加活动。{% endif %}
+      {% if mine.status == '已通过' %}请按时到场参加活动。{% endif %}
+      {% if mine.status == '已拒绝' %}管理员未通过本次报名，可修改备注后重新提交。{% endif %}
+    </p>
+
+    {% if mine.status == '已拒绝' and activity.status == '报名中' %}
+      <form method="post" id="regForm" action="{{ url_for('activity_register', act_id=activity.id) }}" novalidate>
+        <div class="form-item">
+          <label for="remark">报名备注（可选，最多 200 字）</label>
+          <input type="text" id="remark" name="remark" maxlength="200" placeholder="补充说明，便于管理员审核">
+          <div class="err" id="remarkErr"></div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn btn-primary">重新提交报名</button>
+        </div>
+      </form>
+    {% elif activity.status == '报名中' %}
+      <form method="post" class="inline"
+            action="{{ url_for('registration_delete', reg_id=mine.id) }}"
+            data-confirm="确认撤销本次报名？">
+        <button type="submit" class="btn btn-danger btn-sm">撤销报名</button>
+      </form>
+    {% endif %}
+  {% elif activity.status != '报名中' %}
+    <p class="sub" style="margin-bottom:0;">该活动状态为「{{ activity.status }}」，暂不接受报名。</p>
+  {% elif is_full %}
+    <p class="sub" style="margin-bottom:0;">该活动名额已占满（含待审批），暂不接受新的报名。</p>
+  {% else %}
+    <form method="post" id="regForm" novalidate
+          action="{{ url_for('activity_register', act_id=activity.id) }}">
+      <div class="form-item">
+        <label for="remark">报名备注（可选，最多 200 字）</label>
+        <input type="text" id="remark" name="remark" maxlength="200" placeholder="如：希望参加开场舞 / 具备相关经验">
+        <div class="err" id="remarkErr"></div>
+      </div>
+      <div class="actions">
+        <button type="submit" class="btn btn-primary">提交报名申请</button>
+      </div>
+    </form>
+  {% endif %}
+</div>
+
+<!-- 报名名单 -->
+<div class="card">
+  <h2>报名名单（已通过 {{ approved }} 人，待审批 {{ waiting }} 人）</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>姓名</th><th>账号</th><th>学号</th><th>报名时间</th><th>备注</th><th>审批状态</th>
+          {% if current_user.role == 'admin' %}<th>操作</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in registrations %}
+        <tr>
+          <td><strong>{{ r.user_name }}</strong></td>
+          <td>{{ r.username }}</td>
+          <td>{{ r.student_no or '—' }}</td>
+          <td style="white-space:nowrap;">{{ r.reg_time.strftime('%Y-%m-%d %H:%M') if r.reg_time else '—' }}</td>
+          <td class="remark">{{ r.remark or '—' }}</td>
+          <td>
+            <span class="pill {{ 'ok' if r.status == '已通过' else ('no' if r.status == '已拒绝' else 'wait') }}">
+              {{ r.status }}
+            </span>
+          </td>
+          {% if current_user.role == 'admin' %}
+          <td class="ops-cell">
+            {% if r.status == '待审批' %}
+            <form method="post" class="inline"
+                  action="{{ url_for('registration_audit', reg_id=r.id) }}">
+              <input type="hidden" name="action" value="pass">
+              <input type="hidden" name="back" value="detail">
+              <button type="submit" class="btn btn-primary btn-sm">通过</button>
+            </form>
+            <form method="post" class="inline"
+                  action="{{ url_for('registration_audit', reg_id=r.id) }}">
+              <input type="hidden" name="action" value="reject">
+              <input type="hidden" name="back" value="detail">
+              <button type="submit" class="btn btn-ghost btn-sm">拒绝</button>
+            </form>
+            {% endif %}
+            <form method="post" class="inline"
+                  action="{{ url_for('registration_delete', reg_id=r.id) }}"
+                  data-confirm="确认删除 {{ r.user_name }} 的报名记录？">
+              <button type="submit" class="btn btn-danger btn-sm">删除</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% else %}
+        <tr><td colspan="{{ 7 if current_user.role == 'admin' else 6 }}" class="empty">暂无报名记录</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+var regForm = document.getElementById('regForm');
+if (regForm) {
+  regForm.addEventListener('submit', function (e) {
+    var remark = document.getElementById('remark');
+    if (remark.value.length > 200) {
+      document.getElementById('remarkErr').textContent = '备注不能超过 200 个字符';
+      remark.classList.add('invalid');
+      e.preventDefault();
+    } else {
+      document.getElementById('remarkErr').textContent = '';
+      remark.classList.remove('invalid');
+    }
+  });
+}
+</script>
+{% endblock %}

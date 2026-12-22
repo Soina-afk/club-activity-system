@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}校园社团活动管理系统{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="{% block bodyclass %}{% endblock %}">
+
+{% block bgdecor %}{% endblock %}
+
+{% set ep = request.endpoint or '' %}
+{% if current_user.id %}
+<header class="topbar">
+  <a class="brand" href="{{ url_for('activity_list') }}">
+    <span class="logo">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 3.2 22 8l-10 4.8L2 8l10-4.8Z" fill="#fff" fill-opacity=".95"/>
+        <path d="M5.6 10.6v4.2c0 2 2.9 3.4 6.4 3.4s6.4-1.4 6.4-3.4v-4.2L12 13.7l-6.4-3.1Z"
+              fill="#d9fbf7" fill-opacity=".92"/>
+      </svg>
+    </span>
+    校园社团活动管理系统
+  </a>
+
+  <nav>
+    <a href="{{ url_for('activity_list') }}"
+       class="{{ 'active' if ep in ('activity_list', 'activity_detail') else '' }}">
+      <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      活动列表
+    </a>
+    <a href="{{ url_for('my_registrations') }}"
+       class="{{ 'active' if ep == 'my_registrations' else '' }}">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      我的报名
+    </a>
+    <a href="{{ url_for('stat') }}"
+       class="{{ 'active' if ep == 'stat' else '' }}">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+      报名统计
+    </a>
+    {% if current_user.role == 'admin' %}
+      <a href="{{ url_for('review_list') }}"
+         class="{{ 'active' if ep == 'review_list' else '' }}">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/></svg>
+        报名审核{% if pending_count %}<span class="nav-badge">{{ pending_count }}</span>{% endif %}
+      </a>
+      <a href="{{ url_for('activity_new') }}"
+         class="{{ 'active' if ep in ('activity_new', 'activity_edit') else '' }}">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+        发布活动
+      </a>
+      <a href="{{ url_for('club_admin') }}"
+         class="{{ 'active' if ep == 'club_admin' else '' }}">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        社团管理
+      </a>
+      <a href="{{ url_for('user_admin') }}"
+         class="{{ 'active' if ep == 'user_admin' else '' }}">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        用户管理
+      </a>
+    {% endif %}
+  </nav>
+
+  <div class="userbox">
+    <span class="avatar">{{ (current_user.name or '?')[0] }}</span>
+    <span class="who">{{ current_user.name }}</span>
+    <span class="role {{ current_user.role }}">
+      {{ '管理员' if current_user.role == 'admin' else '学生成员' }}
+    </span>
+    <span class="u-sep"></span>
+    <a href="{{ url_for('profile') }}" title="个人资料与密码">资料</a>
+    <a href="{{ url_for('logout') }}">退出</a>
+  </div>
+</header>
+{% endif %}
+
+<main class="wrap">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-wrap">
+      {% for cat, msg in messages %}
+        <div class="flash {{ cat }}">
+          {% if cat == 'error' %}
+            <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>
+          {% elif cat == 'warning' %}
+            <svg class="ico" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+          {% elif cat == 'info' %}
+            <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+          {% else %}
+            <svg class="ico" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
+          {% endif %}
+          <span class="flash-text">{{ msg }}</span>
+          <button type="button" class="flash-close" aria-label="关闭" onclick="this.parentElement.remove()">×</button>
+        </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+</main>
+
+{% if current_user.id %}
+<footer class="footer">
+  <span>校园社团活动管理系统 · Flask + {{ 'MySQL' if db_backend == 'mysql' else 'SQLite 演示库' }}</span>
+  <span>数据库：club_db · 社团 / 活动 / 用户 / 报名四表关联</span>
+</footer>
+{% endif %}
+
+<script>
+// 统一处理 data-confirm 表单确认，避免标题含引号破坏 JS 语法
+document.addEventListener('submit', function (e) {
+  var msg = e.target.getAttribute('data-confirm');
+  if (msg && !window.confirm(msg)) {
+    e.preventDefault();
+  }
+});
+
+// 统一密码可见性切换
+document.addEventListener('click', function (e) {
+  var btn = e.target.closest('.pwd-toggle');
+  if (!btn) return;
+  var input = btn.parentElement.querySelector('input');
+  if (!input) return;
+  var show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  btn.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
+  btn.innerHTML = show
+    ? '<svg class="ico" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
+    : '<svg class="ico" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+});
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

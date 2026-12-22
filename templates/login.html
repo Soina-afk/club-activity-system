@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}登录 · 校园社团活动管理系统{% endblock %}
+{% block bodyclass %}auth-page{% endblock %}
+
+{% block bgdecor %}
+<div class="auth-bg-orb orb-1"></div>
+<div class="auth-bg-orb orb-2"></div>
+{% endblock %}
+
+{% block content %}
+<div class="auth">
+  <div class="auth-left">
+    <div class="logo-row">
+      <span class="logo">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 3.2 22 8l-10 4.8L2 8l10-4.8Z" fill="#fff" fill-opacity=".96"/>
+          <path d="M5.6 10.6v4.2c0 2 2.9 3.4 6.4 3.4s6.4-1.4 6.4-3.4v-4.2L12 13.7l-6.4-3.1Z"
+                fill="#ccfbf1" fill-opacity=".92"/>
+        </svg>
+      </span>
+      <span>校园社团活动管理系统</span>
+    </div>
+
+    <div>
+      <div class="auth-kicker">
+        <span class="dot"></span>
+        Campus Club Portal · 在线运行中
+      </div>
+      <h1>发现校园精彩<br>社团活动一站管理</h1>
+      <p class="lead">
+        集活动发布、智能报名、审批核验与数据统计于一体。<br>
+        双角色权限清晰，数据实时落库，支持 MySQL 与 SQLite 无缝切换。
+      </p>
+    </div>
+
+    <div class="auth-metrics">
+      <div class="auth-metric">
+        <div class="m-num">{{ auth_stats.clubs }}</div>
+        <div class="m-lbl">入驻社团</div>
+      </div>
+      <div class="auth-metric">
+        <div class="m-num">{{ auth_stats.open_acts }}</div>
+        <div class="m-lbl">报名中活动</div>
+      </div>
+      <div class="auth-metric">
+        <div class="m-num">{{ auth_stats.members }}</div>
+        <div class="m-lbl">注册成员</div>
+      </div>
+    </div>
+
+    <ul class="auth-features">
+      <li>
+        <span class="f-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"/></svg></span>
+        多维度筛选活动，实时展示已通过与待审批进度
+      </li>
+      <li>
+        <span class="f-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"/></svg></span>
+        先申请、后审批，名额上限自动校验防止超员
+      </li>
+      <li>
+        <span class="f-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"/></svg></span>
+        社团 / 活动 / 用户 / 报名四表联动，统计图表直观呈现
+      </li>
+    </ul>
+  </div>
+
+  <div class="auth-right">
+    <h2>欢迎回来</h2>
+    <p class="sub">请输入账号与密码登录系统，进入后按角色展示对应功能。</p>
+
+    <form method="post" action="{{ url_for('login') }}" id="loginForm" novalidate>
+      <input type="hidden" name="next" value="{{ next_url or '' }}">
+
+      <div class="form-item">
+        <label for="username">登录账号 <span class="req">*</span></label>
+        <div class="input-icon-wrap">
+          <svg class="ico lead-ico" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <input type="text" id="username" name="username" value="{{ username }}"
+                 placeholder="请输入账号，如 stu001 或 admin" autocomplete="username" autofocus>
+        </div>
+        <div class="err" id="usernameErr"></div>
+      </div>
+
+      <div class="form-item">
+        <label for="password">登录密码 <span class="req">*</span></label>
+        <div class="input-icon-wrap has-toggle">
+          <svg class="ico lead-ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <input type="password" id="password" name="password"
+                 placeholder="请输入密码" autocomplete="current-password">
+          <button type="button" class="pwd-toggle" aria-label="显示密码">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <div class="err" id="passwordErr"></div>
+      </div>
+
+      <button type="submit" class="btn btn-primary auth-submit">
+        立即登录
+        <svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </form>
+
+    <div class="auth-switch">
+      还没有学生账号？<a href="{{ url_for('register') }}">立即注册建档</a>
+    </div>
+
+    <div class="demo-box">
+      <div class="demo-title">
+        <span>演示体验账号（点击一键填充）</span>
+        <span>统一密码：123456</span>
+      </div>
+      <div class="demo-chips">
+        <button type="button" class="demo-chip" data-u="admin" data-p="123456">
+          <span class="dc-role">系统管理员</span>
+          <span class="dc-acc">admin · 发布 / 审批 / 管理</span>
+        </button>
+        <button type="button" class="demo-chip" data-u="stu001" data-p="123456">
+          <span class="dc-role">学生成员（李诗雨）</span>
+          <span class="dc-acc">stu001 · 浏览 / 报名 / 档案</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('.demo-chip').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var u = document.getElementById('username');
+    var p = document.getElementById('password');
+    u.value = btn.getAttribute('data-u');
+    p.value = btn.getAttribute('data-p');
+    document.getElementById('usernameErr').textContent = '';
+    document.getElementById('passwordErr').textContent = '';
+    u.classList.remove('invalid');
+    p.classList.remove('invalid');
+    u.focus();
+  });
+});
+
+document.getElementById('loginForm').addEventListener('submit', function (e) {
+  var u = document.getElementById('username');
+  var p = document.getElementById('password');
+  var ok = true;
+
+  if (!u.value.trim()) {
+    document.getElementById('usernameErr').textContent = '账号不能为空';
+    u.classList.add('invalid');
+    ok = false;
+  } else {
+    document.getElementById('usernameErr').textContent = '';
+    u.classList.remove('invalid');
+  }
+
+  if (!p.value) {
+    document.getElementById('passwordErr').textContent = '密码不能为空';
+    p.classList.add('invalid');
+    ok = false;
+  } else {
+    document.getElementById('passwordErr').textContent = '';
+    p.classList.remove('invalid');
+  }
+
+  if (!ok) e.preventDefault();
+});
+</script>
+{% endblock %}

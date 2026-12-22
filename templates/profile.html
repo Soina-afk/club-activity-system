@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}个人资料 · 校园社团活动管理系统{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1>个人资料</h1>
+  <p class="sub">
+    完善学号、性别、年级和班级，便于管理员在核对名单时快速识别。登录账号与真实姓名不可自行修改。
+  </p>
+
+  <form method="post" action="{{ url_for('profile') }}" novalidate>
+    <div class="row">
+      <div class="form-item">
+        <label>登录账号</label>
+        <input type="text" value="{{ me.username }}" disabled>
+        <div class="err"></div>
+      </div>
+      <div class="form-item">
+        <label>真实姓名</label>
+        <input type="text" value="{{ me.name }}" disabled>
+        <div class="err"></div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="form-item">
+        <label for="student_no">学号</label>
+        <input type="text" id="student_no" name="student_no" value="{{ data.student_no or '' }}"
+               class="{{ 'invalid' if errors.student_no else '' }}" maxlength="20" placeholder="如 20241514110">
+        <div class="err">{{ errors.student_no or '' }}</div>
+      </div>
+      <div class="form-item">
+        <label for="gender">性别</label>
+        <select id="gender" name="gender" class="{{ 'invalid' if errors.gender else '' }}">
+          <option value="">未填写</option>
+          {% for g in gender_list %}
+          <option value="{{ g }}" {% if data.gender == g %}selected{% endif %}>{{ g }}</option>
+          {% endfor %}
+        </select>
+        <div class="err">{{ errors.gender or '' }}</div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="form-item">
+        <label for="grade">年级</label>
+        <select id="grade" name="grade" class="{{ 'invalid' if errors.grade else '' }}">
+          <option value="">未填写</option>
+          {% for g in grades %}
+          <option value="{{ g }}" {% if data.grade == g %}selected{% endif %}>{{ g }} 级</option>
+          {% endfor %}
+        </select>
+        <div class="err">{{ errors.grade or '' }}</div>
+      </div>
+      <div class="form-item">
+        <label for="class_name">班级</label>
+        <input type="text" id="class_name" name="class_name" value="{{ data.class_name or '' }}"
+               class="{{ 'invalid' if errors.class_name else '' }}" maxlength="30" placeholder="如 计科241">
+        <div class="err">{{ errors.class_name or '' }}</div>
+      </div>
+    </div>
+
+    <div class="form-item">
+      <label for="phone">手机号</label>
+      <input type="text" id="phone" name="phone" value="{{ data.phone or '' }}"
+             class="{{ 'invalid' if errors.phone else '' }}" maxlength="11" placeholder="11 位手机号">
+      <div class="err">{{ errors.phone or '' }}</div>
+    </div>
+
+    <div class="actions">
+      <button type="submit" class="btn btn-primary">保存资料</button>
+      <a class="btn btn-ghost" href="{{ url_for('activity_list') }}">返回活动列表</a>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>修改登录密码</h2>
+  <p class="sub">密码采用 PBKDF2 哈希加密存储，建议定期更换并不少于 6 位。</p>
+
+  <form method="post" action="{{ url_for('profile_password') }}" id="pwdForm" novalidate>
+    <div class="row">
+      <div class="form-item full">
+        <label for="old_password">原密码 <span class="req">*</span></label>
+        <div class="input-icon-wrap has-toggle">
+          <svg class="ico lead-ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <input type="password" id="old_password" name="old_password" placeholder="请输入当前密码">
+          <button type="button" class="pwd-toggle" aria-label="显示密码">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <div class="err" id="oldPwdErr"></div>
+      </div>
+      <div class="form-item">
+        <label for="new_password">新密码 <span class="req">*</span></label>
+        <div class="input-icon-wrap has-toggle">
+          <svg class="ico lead-ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <input type="password" id="new_password" name="new_password" placeholder="至少 6 位">
+          <button type="button" class="pwd-toggle" aria-label="显示密码">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <div class="err" id="newPwdErr"></div>
+      </div>
+      <div class="form-item">
+        <label for="new_password2">确认新密码 <span class="req">*</span></label>
+        <div class="input-icon-wrap has-toggle">
+          <svg class="ico lead-ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <input type="password" id="new_password2" name="new_password2" placeholder="再次输入新密码">
+          <button type="button" class="pwd-toggle" aria-label="显示密码">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <div class="err" id="newPwd2Err"></div>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="submit" class="btn btn-primary">更新密码</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('pwdForm').addEventListener('submit', function (e) {
+  var op = document.getElementById('old_password');
+  var np = document.getElementById('new_password');
+  var np2 = document.getElementById('new_password2');
+  var ok = true;
+
+  function mark(el, id, msg) {
+    document.getElementById(id).textContent = msg;
+    el.classList.toggle('invalid', !!msg);
+    if (msg) ok = false;
+  }
+
+  mark(op, 'oldPwdErr', op.value ? '' : '请输入原密码');
+  mark(np, 'newPwdErr', np.value.length >= 6 ? '' : '新密码至少 6 位');
+  mark(np2, 'newPwd2Err', np2.value === np.value ? '' : '两次输入的新密码不一致');
+  if (!ok) e.preventDefault();
+});
+</script>
+{% endblock %}
